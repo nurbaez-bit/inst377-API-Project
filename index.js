@@ -1,7 +1,6 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const supabaseClient = require('@supabase/supabase-js');
-const { isValidStateAbbreviation } = require('usa-state-validator');
 const dotenv = require('dotenv');
 
 const app = express();
@@ -11,72 +10,100 @@ dotenv.config();
 app.use(bodyParser.json());
 app.use(express.static(__dirname + '/public'));
 
-// Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = supabaseClient.createClient(supabaseUrl, supabaseKey);
 
 app.get('/', (req, res) => {
-  res.sendFile('public/Customers.html', { root: __dirname });
+    res.sendFile('public/index.html', { root: __dirname });
 });
 
-app.get('/customers', async (req, res) => {
-  console.log('Attempting to get all Customers');
+app.get('/searches', async (req, res) => {
+    console.log('Getting searches');
 
-  const { data, error } = await supabase.from('customer').select();
+    const { data, error } = await supabase
+        .from('searches')
+        .select()
+        .order('created_at', { ascending: false })
+        .limit(20);
 
-  if (error) {
-    console.log(`Error: ${JSON.stringify(error)}`);
-    res.statusCode = 500;
-    res.json({
-      message: 'An error occurred when attempting to retrieve your data',
-    });
-  } else {
-    console.log(`Recieved Data: ${JSON.stringify(data)}`);
-    res.json(data);
-  }
+    if (error) {
+        console.log(error);
+        res.status(500).json({ message: 'Error getting searches' });
+    } else {
+        res.json(data);
+    }
 });
 
-app.post('/customer', async (req, res) => {
-  console.log('Attempting to add Customer');
-  console.log(`Request: ${JSON.stringify(req.body)}`);
+app.post('/searches', async (req, res) => {
+    console.log('Saving search');
 
-  const firstName = req.body.firstName;
-  const lastName = req.body.lastName;
-  const state = req.body.state;
+    const zip = req.body.zip_code;
+    const location = req.body.location;
+    const aqi = req.body.aqi;
+    const category = req.body.category;
+    const pollutant = req.body.pollutant;
 
-  if (!isValidStateAbbreviation(state)) {
-    console.log(`State: ${state} is Invalid`);
-    res.statusCode = 400;
-    res.json({
-      message: `${state} is not a valid 2 Letter Abbreviation for a state`,
-    });
-    return;
-  }
+    if (!/^\d{5}$/.test(zip)) {
+        return res.status(400).json({ message: 'Invalid ZIP code' });
+    }
 
-  const { data, error } = await supabase
-    .from('customer')
-    .insert([
-      {
-        customer_first_name: firstName,
-        customer_last_name: lastName,
-        customer_state: state,
-      },
-    ])
-    .select();
+    if (!Number.isInteger(aqi) || aqi < 0) {
+        return res.status(400).json({ message: 'Invalid AQI' });
+    }
 
-  if (error) {
-    console.log(`Error: ${JSON.stringify(error)}`);
-    res.statusCode = 500;
-    res.json({
-      message: 'An error occurred when attempting to save your data',
-    });
-  } else {
-    console.log(`Saved Data: ${JSON.stringify(data)}`);
-    res.json(data);
-  }
+    if (typeof location !== 'string' ||
+        typeof category !== 'string' ||
+        typeof pollutant !== 'string') {
+        return res.status(400).json({ message: 'Invalid search data' });
+    }
+
+    const { data, error } = await supabase
+        .from('searches')
+        .insert([
+            {
+                zip_code: zip,
+                location: location,
+                aqi: aqi,
+                category: category,
+                pollutant: pollutant
+            }
+        ])
+        .select();
+
+    if (error) {
+        console.log(error);
+        res.status(500).json({ message: 'Error saving search' });
+    } else {
+        res.json(data);
+    }
+});
+
+app.get('/airquality', async (req, res) => {
+    const zip = req.query.zipCode;
+    const key = process.env.AIRNOW_API_KEY;
+
+    if (!zip || !/^\d{5}$/.test(zip)) {
+        return res.status(400).json({ message: 'Invalid ZIP code' });
+    }
+
+    const url = 'https://www.airnowapi.org/aq/observation/current/ziplatlong/?format=application/json&zipCode=' + zip + '&API_KEY=' + key;
+
+    try {
+        const response = await fetch(url);
+console.log(response.status);
+console.log(response.statusText);
+        if (response.ok) {
+            const data = await response.json();
+            res.json(data);
+        } else {
+            res.status(500).json({ message: 'Error getting air quality' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: 'Something went wrong' });
+    }
 });
 
 app.listen(port, () => {
-  console.log(`App is available on port: ${port}`);
+    console.log(`App is available on port: ${port}`);
 });

@@ -1,0 +1,54 @@
+<head>
+<title>Air Quality Tracker</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="airquality.js" defer></script>
+</head>
+<body>
+<header>
+    <h1>Air Quality Tracker</h1>
+</header>
+<nav>
+    <a href="index.html">Home</a>
+    <a href="about.html">About</a>
+    <a href="airquality.html">Air Quality</a>
+</nav>
+
+<main>
+<h2>Check Air Quality</h2>
+<p>Enter your ZIP code to check the air quality in your area.</p>
+<form onsubmit="searchAirQuality(event)">
+    ZIP Code:
+    <input type="text" id="zipCode" maxlength="5" required>
+    <button type="submit">Search</button>
+</form>
+<div id="results"></div>
+
+<h2>Compare Locations</h2>
+<p>Enter two ZIP codes to compare air quality.</p>
+<form onsubmit="compareLocations(event)">
+    <input type="text" id="zip1" placeholder="ZIP Code 1" maxlength="5" required>
+    <input type="text" id="zip2" placeholder="ZIP Code 2" maxlength="5" required>
+    <button type="submit">Compare</button>
+</form>
+<div class="chartBox">
+    <canvas id="airChart"></canvas>
+</div>
+
+<h2>Recent Searches</h2>
+<table>
+<tr>
+    <th>ZIP Code</th>
+    <th>Location</th>
+    <th>AQI</th>
+    <th>Category</th>
+    <th>Pollutant</th>
+</tr>
+<tbody id="history"></tbody>
+</table>
+</main>
+<footer>
+    <p>Air Quality Tracker | INST377 Final Project</p>
+</footer>
+</body>
