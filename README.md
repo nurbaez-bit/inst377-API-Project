@@ -6,7 +6,7 @@ Air Quality tracker allows people to search up their zipcodes and look at the ai
 
 ## Targer Users
 
--Google Crome
+-Google Chrome
 -Microsoft Edge
 -Fire Fox
 -Other Web Browsers
